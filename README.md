@@ -1,8 +1,8 @@
 # APEXLINE — 10 cars, 3 laps: 1 track, 9 corners, 3 setups, 10 feats
 
 [![APEXLINE on make.fun](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/c/best-racing-game-20261202-2000)
-[![APEXLINE rank](https://make.fun/badge/best-racing-game-20261202-2000/iCapt/apexline/rank.svg)](https://make.fun/c/best-racing-game-20261202-2000)
-[![APEXLINE reward](https://make.fun/badge/best-racing-game-20261202-2000/iCapt/apexline/reward.svg)](https://make.fun/c/best-racing-game-20261202-2000)
+[![APEXLINE rank](https://make.fun/badge/best-racing-game-20261202-2000/icapt/apexline/rank.svg)](https://make.fun/c/best-racing-game-20261202-2000)
+[![APEXLINE reward](https://make.fun/badge/best-racing-game-20261202-2000/icapt/apexline/reward.svg)](https://make.fun/c/best-racing-game-20261202-2000)
 
 A top-down circuit racer built for the [Make the best racing game](https://make.fun/c/best-racing-game-20261202-2000) bounty on [make.fun](https://make.fun). Race 3 laps of the Crescent Loop against 9 AI cars, drift the corners for boost, and finish top 3 to win.
 
