@@ -1,0 +1,22 @@
+{
+  "a": "APEXLINE",
+  "b": "HARVESTIDE",
+  "directions": [
+    {
+      "order": "A/B",
+      "verdict": "A",
+      "margin": 5,
+      "winner": "APEXLINE",
+      "text": "Entry A is unmistakably a racing game: the cover shows a recognisable Crescent Loop track with kerbs, a finish line, 10 cars, a lap counter (LAP 2/3), a speed readout (158 km/h), drift meter, minimap, and a results screen with lap times, grade, feats, and seed replay. Its setup screen shows real priced trade-offs (+15% speed for −20% grip) with consequences stated, and the HUD/input bar is clean and readable. Entry B, despite competent presentation, is a farming/gardening game — crops, seasons, gold, watering — with no track, car, laps, or speed anywhere, so it fails the first and most important criterion outright. A also scores well on originality (named corners, weather, feats) and replayability (seed, grade, same-seed replay).\n\nVERDICT: A\nMARGIN: 5"
+    },
+    {
+      "order": "B/A",
+      "verdict": "B",
+      "margin": 5,
+      "winner": "APEXLINE",
+      "text": "Entry A is a farming game — crops, seasons, gold, a harvest festival — with no track, car, lap counter, or speed readout anywhere in its screenshots; it fails the first criterion outright. Entry B is a complete racing game: a recognisable Crescent Loop circuit with a finish line, a 10-car field, lap counter, km/h readout, drift meter, and a results screen with lap times, grade, feats, seed, and replay options. Its setup screen even shows priced trade-offs (\"+15% top speed / −20% grip\") exactly as the depth criterion asks.\n\nVERDICT: B\nMARGIN: 5"
+    }
+  ],
+  "consistent": true,
+  "winner": "APEXLINE"
+}

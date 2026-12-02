@@ -1,0 +1,88 @@
+{
+  "seed": 20261203,
+  "probes": {
+    "P1 track": {
+      "pass": true,
+      "detail": "length=2462px closureGap=11.2px corners=9 (PIT BEND, FINAL BEND, HAIRPIN, CRESCENT, KINK, ESSES, SWEEPER, CAROUSEL, DIPPER) onTrack=true"
+    },
+    "P4 breadth": {
+      "pass": true,
+      "detail": "cars=10 (colors 10, names 10) corners=9 feats=10 weather=3 (palettes 3)"
+    },
+    "P4 counting frames": {
+      "pass": true,
+      "detail": "roster=true mapCorners=true featsRow=true footerStrip=true"
+    },
+    "P2 laps": {
+      "pass": true,
+      "detail": "phase=results playerLaps=3 lapTimes=[50.8, 45.5, 45.5] raceTime=158.4s steps=9696"
+    },
+    "P3 AI lap": {
+      "pass": true,
+      "detail": "aiFinishedLap1=9/9 at 62.0s; NOVA 53.3s off0s, COMET 54.7s off0s, VOLT 55.5s off0s, ZEPHYR 56.9s off0s, ORION 58.4s off0s, LYNX 59.2s off0s, FALCON 60.6s off0s, ROCKET 60.9s off0s, STORM 62.0s off0s"
+    },
+    "feats all earned": {
+      "pass": true,
+      "detail": "earned 10/10: pole, cleanlap, fastest, podium, comeback, driftking, overtaker, booster, topspeed, finisher; missing: none"
+    },
+    "determinism": {
+      "pass": true,
+      "detail": "lapTimes identical=50.800,45.467,45.467 rank 1 vs 1"
+    },
+    "cover staging": {
+      "pass": true,
+      "detail": "lap=2 rank=P3 drift=0.82 speed=158km/h marks=36 cars=10"
+    },
+    "stage menu": {
+      "pass": true,
+      "detail": "screen=menu"
+    },
+    "stage choice": {
+      "pass": true,
+      "detail": "screen=choice"
+    },
+    "setups functional": {
+      "pass": true,
+      "detail": "maxKmh nitro=264.5 balanced=250 grip=225; offTrack nitro=0s balanced=0s grip=0s"
+    }
+  },
+  "feats": {
+    "earned": [
+      "pole",
+      "cleanlap",
+      "fastest",
+      "podium",
+      "comeback",
+      "driftking",
+      "overtaker",
+      "booster",
+      "topspeed",
+      "finisher"
+    ],
+    "total": 10
+  },
+  "determinism": true,
+  "cover": {
+    "screen": "race",
+    "lap": 2,
+    "rank": 3,
+    "drift": 0.82,
+    "kmh": 158,
+    "marks": 36,
+    "carsVisible": 10
+  },
+  "setups": {
+    "nitro": {
+      "maxKmh": 264.5,
+      "offTrackSecs": 0
+    },
+    "balanced": {
+      "maxKmh": 250,
+      "offTrackSecs": 0
+    },
+    "grip": {
+      "maxKmh": 225,
+      "offTrackSecs": 0
+    }
+  }
+}
