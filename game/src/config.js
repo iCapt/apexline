@@ -1,8 +1,8 @@
 // APEXLINE — every tuning number and every content table in one place.
 // The playfield is a fixed 1280x720 logical area; the renderer scales it to the
 // window, so no rule below depends on the screen size. Content scales through
-// DATA TABLES + one renderer each (cars, corners, feats, weather) — never
-// hand-authored one-offs. Floors: >=10 cars, >=8 corners, >=10 feats.
+// DATA TABLES + one renderer each (cars, tracks, corners, feats, weather) — never
+// hand-authored one-offs. Floors: >=10 cars, >=3 tracks, >=26 corners, >=10 feats.
 
 export const FIELD = { width: 1280, height: 720 };
 
@@ -13,9 +13,6 @@ export const STEP = 1 / 60;
 export const SEED = 20261203;
 
 export const LAPS = 3;
-
-/** Crescent Loop's stated length. The spline's pixel length sets the metre scale. */
-export const TRACK_KM = 2.4;
 
 /** Half the asphalt width, in pixels. |lat| beyond this is grass. */
 export const TRACK_HALF = 48;
@@ -41,30 +38,80 @@ export const CARS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Track — Crescent Loop control points (clockwise, closed). The start/finish
-// line sits at control point 0, on the main straight. Corner names point at
-// control-point indices; the spline is sampled and each corner's arc position
-// is measured from the sample table, never hand-placed.
+// Tracks — three circuits as data tables, one renderer draws them all.
+// Each track: control points (closed, start/finish at point 0 on the main
+// straight, traced the same way round as the Crescent Loop), named corners
+// (indices into the points), boost pads (arc fractions), and the stated
+// length in km (sets the metre scale). The spline is sampled and each
+// corner's arc position is measured from the sample table, never hand-placed.
+// Floors: >=3 tracks, >=26 corners total.
 // ---------------------------------------------------------------------------
-export const TRACK_POINTS = [
-  [420, 605], [700, 600], [940, 575],
-  [1090, 500], [1110, 350], [1040, 210], [820, 150],
-  [560, 140], [350, 170], [240, 260], [200, 400],
-  [165, 500], [170, 590],
+export const TRACKS = [
+  {
+    id: 'crescent', name: 'CRESCENT LOOP', km: 2.4,
+    points: [
+      [420, 605], [700, 600], [940, 575],
+      [1090, 500], [1110, 350], [1040, 210], [820, 150],
+      [560, 140], [350, 170], [240, 260], [200, 400],
+      [165, 500], [170, 590],
+    ],
+    corners: [
+      { name: 'PIT BEND',   point: 12 },
+      { name: 'FINAL BEND', point: 2 },
+      { name: 'HAIRPIN',    point: 3 },
+      { name: 'CRESCENT',   point: 5 },
+      { name: 'KINK',       point: 6 },
+      { name: 'ESSES',      point: 8 },
+      { name: 'SWEEPER',    point: 9 },
+      { name: 'CAROUSEL',   point: 10 },
+      { name: 'DIPPER',     point: 11 },
+    ],
+    pads: [0.10, 0.55],
+  },
+  {
+    id: 'needle', name: 'NEEDLE CIRCUIT', km: 1.8,
+    points: [
+      [640, 600], [732, 582], [774, 494], [871, 456],
+      [980, 360], [862, 268], [845, 155], [709, 194],
+      [640, 140], [560, 166], [520, 240], [427, 272],
+      [310, 360], [455, 437], [456, 544], [571, 526],
+    ],
+    corners: [
+      { name: 'VICE',   point: 1 },
+      { name: 'COIL',   point: 2 },
+      { name: 'HOOK',   point: 3 },
+      { name: 'NEEDLE', point: 4 },
+      { name: 'WIGGLE', point: 6 },
+      { name: 'LOOP',   point: 8 },
+      { name: 'CORK',   point: 9 },
+      { name: 'TWIST',  point: 10 },
+      { name: 'SNAKE',  point: 12 },
+      { name: 'KNOT',   point: 14 },
+      { name: 'PINCH',  point: 15 },
+    ],
+    pads: [0.08, 0.50],
+  },
+  {
+    id: 'gale', name: 'GALE RING', km: 1.9,
+    points: [
+      [717, 598], [899, 548], [1020, 360], [883, 184],
+      [702, 170], [578, 170], [381, 172], [260, 360],
+      [397, 536], [566, 588],
+    ],
+    corners: [
+      { name: 'BANKER',     point: 1 },
+      { name: 'GALE',       point: 2 },
+      { name: 'SLIPSTREAM', point: 4 },
+      { name: 'DRAFT',      point: 6 },
+      { name: 'RING',       point: 7 },
+      { name: 'SWEEPER',    point: 8 },
+    ],
+    pads: [0.15, 0.60],
+  },
 ];
 
-// 9 named corners — the floor is >=8. Each entry names one control point.
-export const CORNERS = [
-  { name: 'PIT BEND',   point: 12 },
-  { name: 'FINAL BEND', point: 2 },
-  { name: 'HAIRPIN',    point: 3 },
-  { name: 'CRESCENT',   point: 5 },
-  { name: 'KINK',       point: 6 },
-  { name: 'ESSES',      point: 8 },
-  { name: 'SWEEPER',    point: 9 },
-  { name: 'CAROUSEL',   point: 10 },
-  { name: 'DIPPER',     point: 11 },
-];
+/** Total named corners across all tracks (9 + 11 + 6 = 26). */
+export const TOTAL_CORNERS = TRACKS.reduce((n, t) => n + t.corners.length, 0);
 
 // ---------------------------------------------------------------------------
 // Setups — the priced choice at race start. Every card prints a benefit AND
@@ -107,9 +154,6 @@ export const WEATHER = [
   { id: 'rain', name: 'RAIN', sky: '#5a6b7d', grass: '#3f7a4a', grassDark: '#33663c',
     asphalt: '#3c3f47', line: '#e8e8e0', rain: true },
 ];
-
-/** Boost pads: arc fractions along the loop (main straight, back straight). */
-export const BOOST_PADS = [0.10, 0.55];
 
 /** Player physics, in pixels and seconds. Speeds in km/h convert via the track scale. */
 export const PHYSICS = {

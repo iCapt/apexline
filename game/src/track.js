@@ -1,10 +1,12 @@
-// Crescent Loop — the circuit as data, not drawing. A closed Catmull-Rom spline
+// A circuit as data, not drawing. A closed Catmull-Rom spline
 // through the control points is sampled into a dense polyline; an arc-length
 // table maps distance-along-track to position and tangent, so cars, laps,
 // corners, boost pads and the minimap all read the same table. Nothing here
 // touches the DOM or the canvas, so the probe can import it in plain Node.
+// One function builds every track in the TRACKS table — the renderer never
+// knows which circuit it is drawing.
 
-import { BOOST_PADS, CORNERS, TRACK_HALF, TRACK_KM, TRACK_POINTS } from './config.js';
+import { TRACK_HALF, TRACKS } from './config.js';
 
 /** Samples per spline segment; 13 segments x 24 = 312 samples around the loop. */
 const SAMPLES_PER_SEGMENT = 24;
@@ -18,8 +20,7 @@ function catmullRom(p0, p1, p2, p3, t) {
   ];
 }
 
-function buildSamples() {
-  const pts = TRACK_POINTS;
+function buildSamples(pts) {
   const n = pts.length;
   const samples = [];
   for (let i = 0; i < n; i += 1) {
@@ -50,8 +51,8 @@ function curvatureAt(samples, i) {
   return cross / (len1 * len2);
 }
 
-export function createTrack() {
-  const samples = buildSamples();
+export function createTrack(trackDef = TRACKS[0]) {
+  const samples = buildSamples(trackDef.points);
   const count = samples.length;
 
   // Arc-length table: cumulative distance at each sample, plus tangents.
@@ -69,8 +70,8 @@ export function createTrack() {
   // The loop closes: the last sample steps back to the first within a pixel.
   const closureGap = Math.hypot(samples[0][0] - samples[count - 1][0], samples[0][1] - samples[count - 1][1]);
 
-  /** Metres per pixel: the loop IS 2.4 km by definition of the scale. */
-  const metresPerPx = (TRACK_KM * 1000) / length;
+  /** Metres per pixel: the loop IS trackDef.km by definition of the scale. */
+  const metresPerPx = (trackDef.km * 1000) / length;
 
   function wrap(s) {
     let v = s % length;
@@ -134,11 +135,11 @@ export function createTrack() {
   }
 
   /** Corner table: each named corner with its measured arc position. */
-  const corners = CORNERS.map((c) => {
+  const corners = trackDef.corners.map((c) => {
     // Arc position of the control point: nearest sample to the point.
     let best = 0;
     let bestD = Infinity;
-    const target = TRACK_POINTS[c.point];
+    const target = trackDef.points[c.point];
     for (let i = 0; i < count; i += 1) {
       const d = (samples[i][0] - target[0]) ** 2 + (samples[i][1] - target[1]) ** 2;
       if (d < bestD) {
@@ -150,7 +151,7 @@ export function createTrack() {
   });
 
   /** Boost pads as arc intervals. */
-  const pads = BOOST_PADS.map((f) => ({ s0: wrap(f * length), s1: wrap(f * length + 34) }));
+  const pads = trackDef.pads.map((f) => ({ s0: wrap(f * length), s1: wrap(f * length + 34) }));
 
   /** Racing line: lateral target that cuts inside each corner, smoothed. */
   function racingLine(s) {
@@ -162,6 +163,7 @@ export function createTrack() {
   }
 
   return {
+    name: trackDef.name, km: trackDef.km, def: trackDef,
     samples, count, length, closureGap, metresPerPx, corners, pads,
     wrap, pointAt, carAt, curvature, cornerSpeed, racingLine,
     halfWidth: TRACK_HALF,

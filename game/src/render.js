@@ -4,7 +4,7 @@
 // The HUD shares one palette with the world (asphalt grey, red-white curbs,
 // cream panels) — never neutral grey panels on a grey world.
 
-import { CAR, CARS, FEATS, FIELD, FONT, PALETTE, SETUPS } from './config.js';
+import { CAR, CARS, FEATS, FIELD, FONT, PALETTE, SETUPS, TOTAL_CORNERS, TRACKS } from './config.js';
 import { pose } from './car.js';
 
 export const SCREEN_MENU = 'menu';
@@ -427,8 +427,8 @@ export function createRenderer(canvas) {
   function drawTrackMap(state, x, y, w, h) {
     const track = state.track;
     panel(x, y, w, h);
-    text('CRESCENT LOOP — TRACK MAP', x + 18, y + 30, 16, PALETTE.text, 'left', 800);
-    text('2.4 km  ·  9 corners  ·  start/finish on the main straight', x + 18, y + 52, 13, PALETTE.muted, 'left', 600);
+    text(`${track.name} — TRACK MAP`, x + 18, y + 30, 16, PALETTE.text, 'left', 800);
+    text(`${track.km.toFixed(1)} km  ·  ${track.corners.length} corners  ·  start/finish on the main straight`, x + 18, y + 52, 13, PALETTE.muted, 'left', 600);
     const pts = track.samples;
     let minX = Infinity;
     let minY = Infinity;
@@ -473,8 +473,14 @@ export function createRenderer(canvas) {
       context.fill();
       const labelW = context.measureText(corner.name).width;
       const lx = Math.max(x + labelW / 2 + 6, Math.min(x + w - labelW / 2 - 6, px));
+      // Name above the dot in the top half, below it in the bottom half.
+      // A dot too close to the subtitle/panel edge gets its label on the
+      // other side of the dot instead of being clamped onto a neighbour's
+      // label (two top corners clamped to the same y overlapped).
       const above = py < oy + mapH / 2;
-      const ly = above ? Math.max(y + 78, py - 10) : Math.min(y + h - 10, py + 20);
+      let ly;
+      if (above) ly = py - 10 >= y + 78 ? py - 10 : py + 20;
+      else ly = py + 20 <= y + h - 10 ? py + 20 : py - 10;
       context.fillStyle = PALETTE.text;
       context.textAlign = 'center';
       context.textBaseline = 'alphabetic';
@@ -515,7 +521,7 @@ export function createRenderer(canvas) {
     // Left: title + menu.
     panel(48, 48, 560, 420, 'rgba(245,239,224,0.96)');
     text('APEXLINE', 78, 128, 64, PALETTE.accent, 'left', 900);
-    text('3 laps. 10 cars. One crescent of asphalt.', 78, 162, 18, PALETTE.text, 'left', 600);
+    text('3 laps. 10 cars. 3 tracks.', 78, 162, 18, PALETTE.text, 'left', 600);
     const items = ['RACE', 'HOW TO PLAY', 'FEATS'];
     for (let i = 0; i < items.length; i += 1) {
       const iy = 210 + i * 48;
@@ -528,16 +534,30 @@ export function createRenderer(canvas) {
         text(items[i], 92, iy, 24, PALETTE.text, 'left', 700);
       }
     }
-    text(`SEED ${state.seed}  ·  WEATHER: ${state.weather.name}`, 78, 372, 15, PALETTE.muted, 'left', 700);
-    text('WEATHER: CLEAR · DUSK · RAIN — pick in race', 78, 398, 13, PALETTE.muted, 'left', 600);
-    text('FEATS 0/10  ·  BEST —:--.--', 78, 438, 15, PALETTE.muted, 'left', 700);
+    // Track picker: the 3 circuits, one row each (22px), selected highlighted.
+    // Rows sit at baselines 368 / 390 / 412; the input reads the same geometry.
+    text('TRACK — ← / → to change, or click', 78, 344, 15, PALETTE.muted, 'left', 700);
+    for (let i = 0; i < TRACKS.length; i += 1) {
+      const t = TRACKS[i];
+      const by = 368 + i * 22;
+      const selected = state.track.name === t.name && state.menuMode === 'main';
+      if (selected) {
+        context.fillStyle = PALETTE.accent;
+        context.fillRect(78, by - 18, 300, 22);
+        text(`${t.name} — ${t.km.toFixed(1)} km · ${t.corners.length} corners`, 92, by, 15, '#ffffff', 'left', 800);
+      } else {
+        text(`${t.name} — ${t.km.toFixed(1)} km · ${t.corners.length} corners`, 92, by, 15, PALETTE.text, 'left', 700);
+      }
+    }
+    text(`SEED ${state.seed}  ·  WEATHER: ${state.weather.name}`, 78, 432, 15, PALETTE.muted, 'left', 700);
+    text('FEATS 0/10  ·  BEST —:--.--', 78, 454, 15, PALETTE.muted, 'left', 700);
     // Right: track map.
     drawTrackMap(state, 648, 48, 584, 420);
     // Bottom: roster + footer strip (the counting frame).
     drawRoster(state, 48, 496, FIELD.width - 96);
     context.fillStyle = 'rgba(217,165,20,0.95)';
     context.fillRect(48, 566, FIELD.width - 96, 34);
-    text('10 CARS  ·  3 LAPS  ·  1 TRACK  ·  9 CORNERS  ·  3 SETUPS  ·  10 FEATS  ·  3 WEATHERS', FIELD.width / 2, 589, 16, '#1d1d24', 'center', 800);
+    text(`10 CARS  ·  3 LAPS  ·  3 TRACKS  ·  ${TOTAL_CORNERS} CORNERS  ·  3 SETUPS  ·  10 FEATS  ·  3 WEATHERS`, FIELD.width / 2, 589, 16, '#1d1d24', 'center', 800);
     context.fillStyle = 'rgba(16,20,28,0.72)';
     context.fillRect(0, 678, FIELD.width, 42);
     text(HINT, FIELD.width / 2, 705, 15, '#f5efe0', 'center', 600);
@@ -545,7 +565,7 @@ export function createRenderer(canvas) {
       panel(340, 150, 600, 380, 'rgba(245,239,224,0.98)');
       text('HOW TO PLAY', 640, 210, 36, PALETTE.accent, 'center', 900);
       const lines = [
-        'Race 3 laps of the Crescent Loop against 9 AI cars.',
+        'Race 3 laps against 9 AI cars — pick 1 of 3 tracks first.',
         'Finish TOP 3 to win. Overtake, defend, drift the corners.',
         'Up / Down — accelerate / brake.  Left / Right — steer.',
         'SPACE — drift through a corner, release for a boost.',
@@ -624,7 +644,7 @@ export function createRenderer(canvas) {
     context.fillStyle = 'rgba(10,12,18,0.6)';
     context.fillRect(0, 0, FIELD.width, FIELD.height);
     panel(190, 56, 900, 560, 'rgba(245,239,224,0.97)');
-    text('CRESCENT LOOP — RACE RESULTS', 640, 112, 26, PALETTE.muted, 'center', 800);
+    text(`${state.track.name} — RACE RESULTS`, 640, 112, 26, PALETTE.muted, 'center', 800);
     const win = r.rank <= 3;
     text(`${ordinal(r.rank)} — ${r.rank === 1 ? 'RACE WINNER' : win ? 'PODIUM' : 'FINISHED'}`, 620, 196, 58, win ? PALETTE.accent : PALETTE.text, 'center', 900);
     // Grade badge, clear of the title.

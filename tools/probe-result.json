@@ -1,17 +1,17 @@
 {
   "seed": 20261203,
   "probes": {
-    "P1 track": {
+    "P1 tracks": {
       "pass": true,
-      "detail": "length=2462px closureGap=11.2px corners=9 (PIT BEND, FINAL BEND, HAIRPIN, CRESCENT, KINK, ESSES, SWEEPER, CAROUSEL, DIPPER) onTrack=true"
+      "detail": "CRESCENT LOOP: length=2462px (2.4km, 0.97m/px) closureGap=11.2px corners=9 onTrack=true | NEEDLE CIRCUIT: length=1876px (1.8km, 0.96m/px) closureGap=3.6px corners=11 onTrack=true | GALE RING: length=1949px (1.9km, 0.98m/px) closureGap=6.9px corners=6 onTrack=true"
     },
     "P4 breadth": {
       "pass": true,
-      "detail": "cars=10 (colors 10, names 10) corners=9 feats=10 weather=3 (palettes 3)"
+      "detail": "tracks=3 (CRESCENT LOOP 9, NEEDLE CIRCUIT 11, GALE RING 6) totalCorners=26 cars=10 (colors 10, names 10) feats=10 weather=3 (palettes 3)"
     },
     "P4 counting frames": {
       "pass": true,
-      "detail": "roster=true mapCorners=true featsRow=true footerStrip=true"
+      "detail": "roster=true mapCorners=true featsRow=true footerStrip=true trackPicker=true"
     },
     "P2 laps": {
       "pass": true,
@@ -28,6 +28,10 @@
     "determinism": {
       "pass": true,
       "detail": "lapTimes identical=50.800,45.467,45.467 rank 1 vs 1"
+    },
+    "all tracks raceable": {
+      "pass": true,
+      "detail": "CRESCENT LOOP: P1 laps [50.8, 45.47, 45.47] | NEEDLE CIRCUIT: P5 laps [73.85, 65.45, 65.33] | GALE RING: P1 laps [43.28, 38.07, 38]"
     },
     "cover staging": {
       "pass": true,

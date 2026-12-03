@@ -7,7 +7,7 @@
 // progress (lap * length + s); finished cars rank by finish time.
 
 import {
-  BOOST_PADS, CARS, DIALOG, FEATS, LAPS, PHYSICS, SEED, STEP, TRACK_HALF, WEATHER,
+  CARS, DIALOG, FEATS, LAPS, PHYSICS, SEED, STEP, TRACK_HALF, WEATHER,
 } from './config.js';
 import { createField, advance, pose, stepPlayer } from './car.js';
 import { createAi, stepAi } from './ai.js';

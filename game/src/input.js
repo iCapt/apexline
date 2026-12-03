@@ -30,11 +30,24 @@ export function createInput(target) {
   let actions = 0;
 
   window.addEventListener('keydown', (event) => {
-    if (UP.has(event.code)) up = true;
-    else if (DOWN.has(event.code)) down = true;
-    else if (LEFT.has(event.code)) left = true;
-    else if (RIGHT.has(event.code)) right = true;
-    else if (DRIFT.has(event.code)) drift = true;
+    // Held keys drive the car; the same presses also raise one-shot action
+    // flags (non-repeat) so the menu and the setup screen can read them.
+    // (v1 bug, found by the v2 track picker: UP/DOWN/LEFT/RIGHT never set
+    // their flags, so keyboard menu navigation and setup Left/Right were
+    // dead — only Enter and clicks worked.)
+    if (UP.has(event.code)) {
+      up = true;
+      if (!event.repeat) actions |= ACTION_UP;
+    } else if (DOWN.has(event.code)) {
+      down = true;
+      if (!event.repeat) actions |= ACTION_DOWN;
+    } else if (LEFT.has(event.code)) {
+      left = true;
+      if (!event.repeat) actions |= ACTION_LEFT;
+    } else if (RIGHT.has(event.code)) {
+      right = true;
+      if (!event.repeat) actions |= ACTION_RIGHT;
+    } else if (DRIFT.has(event.code)) drift = true;
     else if (CONFIRM.has(event.code)) {
       if (!event.repeat) actions |= ACTION_CONFIRM;
     } else if (PAUSE.has(event.code)) {

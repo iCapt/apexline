@@ -6,7 +6,7 @@
 // ?seed=N fixes the race (AI spread, weather, grid). ?shot=cover|menu|choice|end
 // (with &seed=N) stages that scene instead of running the loop, paints it
 // twice and sets window.__shotReady for a screenshot.
-import { BEST_KEY, SEED, SETUPS, STEP } from './config.js';
+import { BEST_KEY, SEED, SETUPS, STEP, TRACKS } from './config.js';
 import { createRandom } from './random.js';
 import { createTrack } from './track.js';
 import { createRace, PHASE_CHOICE, PHASE_COUNTDOWN, PHASE_FINISH, PHASE_MENU, PHASE_RACE, PHASE_RESULTS } from './race.js';
@@ -22,13 +22,24 @@ const params = new URLSearchParams(window.location.search);
 const shot = params.get('shot');
 const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
 const seed = Number.isInteger(seedParam) ? seedParam : SEED;
+// ?track=N stages (or starts) on that circuit; the menu LEFT/RIGHT picks it in-game.
+const trackParam = Number.parseInt(params.get('track') ?? '', 10);
+const startTrack = Number.isInteger(trackParam) && trackParam >= 0 && trackParam < TRACKS.length ? trackParam : 0;
 
 const canvas = document.getElementById('game');
 const status = document.getElementById('status');
-const track = createTrack();
-const race = createRace(track, seed, 'balanced');
+let trackIndex = startTrack;
+let track = createTrack(TRACKS[trackIndex]);
+let race = createRace(track, seed, 'balanced');
 const renderer = createRenderer(canvas);
 const audio = createAudio();
+
+/** Rebuild the field on another circuit (same seed, so same weather/grid). */
+function selectTrack(i) {
+  trackIndex = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
+  track = createTrack(TRACKS[trackIndex]);
+  race = createRace(track, seed, 'balanced');
+}
 
 function screenForPhase(phase) {
   if (phase === PHASE_MENU) return SCREEN_MENU;
@@ -75,6 +86,16 @@ function runGame() {
   let accumulator = 0;
   let last = performance.now();
 
+  // Debug handle for the headless play-test (reads state, never writes it).
+  window.__apexline = {
+    get state() { return race.state; },
+    get trackIndex() { return trackIndex; },
+    get trackName() { return track.name; },
+    get screen() { return screen; },
+    get drive() { return input.drive(); },
+    get trackInfo() { return { name: track.name, length: track.length, mpp: track.metresPerPx }; },
+  };
+
   // Screen readers (and anyone watching the page's text) hear the screen changes.
   function announce(message) {
     status.textContent = message;
@@ -88,10 +109,11 @@ function runGame() {
 
   function beginRace() {
     const setup = SETUPS[race.state.choiceIndex];
-    race.state.setup = setup;
-    // Rebuild the field with the chosen setup's tuning.
-    const fresh = createRace(track, race.state.seed, setup.id, race.state.weather.id);
-    Object.assign(race.state, fresh.state);
+    // Rebuild the field with the chosen setup's tuning. Reassign the race
+    // object (never Object.assign onto race.state): race.step closes over
+    // the cars/track of the race it was created with, so swapping state
+    // under it would simulate cars the renderer never draws.
+    race = createRace(track, race.state.seed, setup.id, race.state.weather.id);
     race.state.phase = PHASE_COUNTDOWN;
     race.startRace();
     screen = SCREEN_COUNTDOWN;
@@ -115,6 +137,19 @@ function runGame() {
     const s = race.state;
 
     if (screen === SCREEN_MENU) {
+      // A track-row click selects the circuit and consumes the confirm the
+      // pointerdown also raised — otherwise the click would start the race too.
+      if (click && s.menuMode === 'main') {
+        const p = renderer.toLogical(click.x, click.y);
+        if (p.x > 78 && p.x < 378 && p.y >= 350 && p.y < 416) {
+          selectTrack(Math.floor((p.y - 350) / 22));
+          audio.click();
+          return;
+        }
+      }
+      // LEFT/RIGHT on the main menu changes the circuit (track picker).
+      if (s.menuMode === 'main' && (actions & ACTION_LEFT)) { selectTrack(trackIndex - 1); audio.click(); return; }
+      if (s.menuMode === 'main' && (actions & ACTION_RIGHT)) { selectTrack(trackIndex + 1); audio.click(); return; }
       if (actions & ACTION_UP) { s.menuIndex = (s.menuIndex + 2) % 3; audio.click(); }
       if (actions & ACTION_DOWN) { s.menuIndex = (s.menuIndex + 1) % 3; audio.click(); }
       if (actions & ACTION_CONFIRM && s.menuMode === 'main') {
@@ -162,9 +197,9 @@ function runGame() {
 
     if (screen === SCREEN_RESULTS) {
       if (actions & ACTION_CONFIRM) {
-        // PLAY AGAIN with a fresh seed.
-        const fresh = createRace(track, (Math.random() * 4294967296) | 0, 'balanced');
-        Object.assign(race.state, fresh.state);
+        // PLAY AGAIN with a fresh seed. Reassign the race (see beginRace:
+        // Object.assign onto race.state would orphan the simulation).
+        race = createRace(track, (Math.random() * 4294967296) | 0, 'balanced');
         race.state.phase = PHASE_MENU;
         screen = SCREEN_MENU;
         announce('APEXLINE. Press Space or click to race.');

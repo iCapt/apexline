@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { CARS, CORNERS, FEATS, SEED, STEP, WEATHER } from '../game/src/config.js';
+import { CARS, FEATS, SEED, STEP, TOTAL_CORNERS, TRACKS, WEATHER } from '../game/src/config.js';
 import { createTrack } from '../game/src/track.js';
 import { createRace, PHASE_RESULTS } from '../game/src/race.js';
 import { autopilotInput, stageShot } from '../game/src/shots.js';
@@ -22,19 +22,26 @@ function check(name, pass, detail) {
   if (!pass) failures += 1;
 }
 
-// --- P1: the circuit is a closed loop with >=8 corners ----------------------
-const track = createTrack();
-const cornerOnTrack = track.corners.every((c) => {
-  const p = track.pointAt(c.s);
-  const target = track.samples[c.sample];
-  return Math.hypot(p.x - target[0], p.y - target[1]) < 2;
-});
-check(
-  'P1 track',
-  track.closureGap <= 15 && track.corners.length >= 8 && cornerOnTrack,
-  `length=${track.length.toFixed(0)}px closureGap=${track.closureGap.toFixed(1)}px ` +
-  `corners=${track.corners.length} (${track.corners.map((c) => c.name).join(', ')}) onTrack=${cornerOnTrack}`,
-);
+// --- P1: every circuit is a closed loop with its named corners on-track -----
+const tracks = TRACKS.map((def) => createTrack(def));
+let p1ok = tracks.length === 3;
+const p1lines = [];
+for (let i = 0; i < tracks.length; i += 1) {
+  const t = tracks[i];
+  const cornerOnTrack = t.corners.every((c) => {
+    const p = t.pointAt(c.s);
+    const target = t.samples[c.sample];
+    return Math.hypot(p.x - target[0], p.y - target[1]) < 2;
+  });
+  const ok = t.closureGap <= 15 && t.corners.length >= 6 && cornerOnTrack;
+  p1ok = p1ok && ok;
+  p1lines.push(`${t.name}: length=${t.length.toFixed(0)}px (${t.km.toFixed(1)}km, ${t.metresPerPx.toFixed(2)}m/px) ` +
+    `closureGap=${t.closureGap.toFixed(1)}px corners=${t.corners.length} onTrack=${cornerOnTrack}`);
+}
+check('P1 tracks', p1ok, p1lines.join(' | '));
+
+// Default circuit (Crescent Loop) for the race-based probes below.
+const track = tracks[0];
 
 // --- P4: breadth floors, enumerated from the tables --------------------------
 const distinctColors = new Set(CARS.map((c) => c.color)).size;
@@ -42,10 +49,11 @@ const distinctNames = new Set(CARS.map((c) => c.name)).size;
 const weatherPalettes = new Set(WEATHER.map((w) => `${w.sky}|${w.grass}|${w.asphalt}`)).size;
 check(
   'P4 breadth',
-  CARS.length >= 10 && distinctColors >= 10 && distinctNames >= 10
-    && CORNERS.length >= 8 && FEATS.length >= 10 && WEATHER.length >= 3 && weatherPalettes >= 3,
-  `cars=${CARS.length} (colors ${distinctColors}, names ${distinctNames}) ` +
-  `corners=${CORNERS.length} feats=${FEATS.length} weather=${WEATHER.length} (palettes ${weatherPalettes})`,
+  TRACKS.length >= 3 && TOTAL_CORNERS >= 26 && CARS.length >= 10 && distinctColors >= 10 && distinctNames >= 10
+    && FEATS.length >= 10 && WEATHER.length >= 3 && weatherPalettes >= 3,
+  `tracks=${TRACKS.length} (${TRACKS.map((t) => `${t.name} ${t.corners.length}`).join(', ')}) ` +
+  `totalCorners=${TOTAL_CORNERS} cars=${CARS.length} (colors ${distinctColors}, names ${distinctNames}) ` +
+  `feats=${FEATS.length} weather=${WEATHER.length} (palettes ${weatherPalettes})`,
 );
 
 // Judge-visible counting frames exist in the renderer (static presence check).
@@ -54,24 +62,25 @@ const frames = {
   roster: renderSrc.includes('THE FIELD — 10 CARS'),
   mapCorners: renderSrc.includes('track.corners') && renderSrc.includes('corner.name'),
   featsRow: renderSrc.includes('r.feats.forEach'),
-  footerStrip: renderSrc.includes('9 CORNERS'),
+  footerStrip: renderSrc.includes('3 TRACKS') && renderSrc.includes('TOTAL_CORNERS'),
+  trackPicker: renderSrc.includes('TRACKS.length') && renderSrc.includes('TRACK —'),
 };
 check(
   'P4 counting frames',
   Object.values(frames).every(Boolean),
-  `roster=${frames.roster} mapCorners=${frames.mapCorners} featsRow=${frames.featsRow} footerStrip=${frames.footerStrip}`,
+  `roster=${frames.roster} mapCorners=${frames.mapCorners} featsRow=${frames.featsRow} footerStrip=${frames.footerStrip} trackPicker=${frames.trackPicker}`,
 );
 
 // --- Full autopilot race: P2 laps, P3 AI, feats, determinism ----------------
-function runRace() {
-  const race = createRace(track, SEED, 'balanced');
+function runRace(raceTrack) {
+  const race = createRace(raceTrack, SEED, 'balanced');
   race.startRace();
   const aiLap1 = {};
   let aiLap1DoneAt = null;
   let steps = 0;
   const maxSteps = Math.floor(600 / STEP);
   while (steps < maxSteps && race.state.phase !== PHASE_RESULTS) {
-    race.step(STEP, autopilotInput(race, STEP, track, 'push'));
+    race.step(STEP, autopilotInput(race, STEP, raceTrack, 'push'));
     steps += 1;
     if (aiLap1DoneAt === null) {
       for (const car of race.state.cars) {
@@ -88,7 +97,7 @@ function runRace() {
   return { race, aiLap1, aiLap1DoneAt, steps };
 }
 
-const run1 = runRace();
+const run1 = runRace(track);
 const s1 = run1.race.state;
 check(
   'P2 laps',
@@ -120,13 +129,31 @@ console.log(`      result: P${s1.results.rank} grade ${s1.results.grade} best ${
   `driftsBestLap ${s1.featProgress.driftsBestLap}`);
 
 // Determinism: a second run with the same seed must be identical.
-const run2 = runRace();
+const run2 = runRace(track);
 const s2 = run2.race.state;
 const det = s1.player.lapTimes.map((t, i) => Math.abs(t - s2.player.lapTimes[i]) < 1e-9).every(Boolean)
   && s1.results.rank === s2.results.rank
   && JSON.stringify([...s1.feats.entries()]) === JSON.stringify([...s2.feats.entries()]);
 results.determinism = det;
 check('determinism', det, `lapTimes identical=${s1.player.lapTimes.map((t) => t.toFixed(3)).join(',')} rank ${s1.results.rank} vs ${s2.results.rank}`);
+
+// --- Every track is raceable: the autopilot finishes 3 laps on each --------
+const raceable = [];
+for (const t of tracks) {
+  const r = t === track ? run1 : runRace(t);
+  const ok = r.race.state.phase === PHASE_RESULTS && r.race.state.player.lapTimes.length === 3;
+  raceable.push({
+    track: t.name,
+    ok,
+    rank: r.race.state.results?.rank ?? null,
+    lapTimes: r.race.state.player.lapTimes.map((x) => Number(x.toFixed(2))),
+  });
+}
+check(
+  'all tracks raceable',
+  raceable.every((x) => x.ok),
+  raceable.map((x) => `${x.track}: P${x.rank ?? '?'} laps [${x.lapTimes.join(', ')}]`).join(' | '),
+);
 
 // --- Cover staging: lap 2, mid-pack, mid-drift -------------------------------
 const coverRace = createRace(track, SEED, 'balanced');
